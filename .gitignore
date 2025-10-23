@@ -1,0 +1,52 @@
+# Credentials - NEVER COMMIT THESE!
+Pri/
+*.json
+!gmail-agent/requirements.txt
+!mcp-server/requirements.txt
+!*Tasks.json
+
+# Virtual Environments
+venv/
+.venv/
+gmail-agent/venv/
+mcp-server/venv/
+env/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Environment Variables
+.env
+gmail-agent/.env
+mcp-server/.env
+
+# Logs
+logs/
+*.log
+gmail-agent/logs/
+mcp-server/logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*~

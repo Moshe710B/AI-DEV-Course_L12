@@ -1,0 +1,19 @@
+# Google Agent Development Kit
+google-generativeai>=0.3.0
+
+# HTTP Communication
+requests>=2.31.0
+
+# Table Formatting
+rich>=13.7.0
+tabulate>=0.9.0
+
+# Date Parsing
+python-dateutil>=2.8.2
+
+# Configuration Management
+python-dotenv>=1.0.0
+
+# Testing
+pytest>=7.4.0
+pytest-mock>=3.12.0

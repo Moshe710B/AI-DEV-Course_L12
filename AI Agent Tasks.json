@@ -1,0 +1,221 @@
+[
+  {
+    "id": "AGENT-01",
+    "title": "Set up Agent Project Structure",
+    "description": "Initialize the Google ADK project. Set up the Python virtual environment and install initial dependencies from requirements.txt.",
+    "status": "To Do",
+    "dependencies": [],
+    "deliverables": [
+      "Project directory structure with proper organization",
+      "Python virtual environment (venv)",
+      "requirements.txt with Google ADK, requests, tabulate/rich, python-dateutil",
+      ".gitignore file (exclude venv, .env, Pri/, logs/)",
+      "README.md with setup instructions",
+      ".env.example template file"
+    ],
+    "acceptance_criteria": [
+      "Virtual environment activates successfully",
+      "All dependencies install without errors",
+      "Project structure matches recommended layout",
+      "Git ignores sensitive files and folders"
+    ],
+    "notes": "Ensure the Pri/ folder is created and properly git-ignored. This will store OAuth credentials."
+  },
+  {
+    "id": "AGENT-02",
+    "title": "Develop Agent's Initial User Prompt",
+    "description": "Implement the initial conversational flow where the agent greets the user and asks for the type of data to retrieve.",
+    "status": "To Do",
+    "dependencies": ["AGENT-01"],
+    "deliverables": [
+      "Agent initialization and greeting logic",
+      "Interactive prompt system for user input",
+      "Basic conversation state management",
+      "Help message explaining supported query types"
+    ],
+    "acceptance_criteria": [
+      "Agent greets user with clear introduction",
+      "Agent explains its capabilities concisely",
+      "Agent prompts for query input",
+      "Help command shows example queries"
+    ],
+    "notes": "Use Google ADK's conversational capabilities. Keep the greeting friendly but concise. Include examples like 'Show emails from john@example.com from last week'."
+  },
+  {
+    "id": "AGENT-03",
+    "title": "Implement MCP Server Communication Layer",
+    "description": "Create a client module within the agent to send requests to and handle responses from the local MCP server's API endpoints.",
+    "status": "To Do",
+    "dependencies": ["AGENT-01"],
+    "deliverables": [
+      "HTTP client module for MCP server communication",
+      "Request builder for /fetch-emails endpoint",
+      "Response parser for JSON data",
+      "Connection health check function",
+      "Retry logic with exponential backoff"
+    ],
+    "acceptance_criteria": [
+      "Successfully connects to localhost:8000",
+      "Sends properly formatted JSON requests",
+      "Parses JSON responses correctly",
+      "Handles connection timeouts gracefully",
+      "Retries failed requests up to 2 times"
+    ],
+    "notes": "Use environment variable MCP_SERVER_URL (default: http://localhost:8000). Implement 30-second timeout. Test with mock MCP server responses."
+  },
+  {
+    "id": "AGENT-04",
+    "title": "Implement Natural Language Query Parsing",
+    "description": "Develop logic to parse the user's text input into structured criteria (e.g., sender, date range, keywords) that can be sent to the MCP server.",
+    "status": "To Do",
+    "dependencies": ["AGENT-02"],
+    "deliverables": [
+      "NLP parser module for user queries",
+      "Sender email extraction (regex patterns)",
+      "Keyword extraction logic",
+      "Date range parser (supports relative and absolute dates)",
+      "Query validation and sanitization"
+    ],
+    "acceptance_criteria": [
+      "Extracts sender emails correctly (e.g., 'from john@example.com')",
+      "Identifies keywords in subject/content queries",
+      "Parses relative dates ('yesterday', 'last week', 'past 30 days')",
+      "Parses absolute dates ('2024-01-15', 'Jan 15', 'between Jan 1 and Jan 15')",
+      "Handles combination queries with multiple filters",
+      "Provides helpful error messages for ambiguous queries"
+    ],
+    "notes": "Use python-dateutil for date parsing. Support patterns like: 'emails from X about Y from Z'. Create a mapping of common phrases to parameters."
+  },
+  {
+    "id": "AGENT-05",
+    "title": "Develop Data Display Logic",
+    "description": "Create a function to take the JSON data from the MCP server and render it as a formatted table for the user.",
+    "status": "To Do",
+    "dependencies": ["AGENT-03"],
+    "deliverables": [
+      "Table formatter using tabulate or rich library",
+      "Column definitions (Date, From, Subject, Snippet)",
+      "Result count display",
+      "Empty result handling with helpful message",
+      "Large result set truncation with pagination"
+    ],
+    "acceptance_criteria": [
+      "Displays results in clean, aligned table format",
+      "Shows total count of emails found",
+      "Handles empty results gracefully with suggestion to refine query",
+      "Truncates long snippets to fit display width",
+      "Formats dates in human-readable format",
+      "Shows first 25 results by default with option to see more"
+    ],
+    "notes": "Consider using 'rich' library for better terminal formatting. Ensure table fits standard 80-120 character terminal width."
+  },
+  {
+    "id": "AGENT-06",
+    "title": "Integrate Full User Flow",
+    "description": "Connect all modules to create the complete user flow, from activation and query to displaying the final data table.",
+    "status": "To Do",
+    "dependencies": ["AGENT-02", "AGENT-03", "AGENT-04", "AGENT-05"],
+    "deliverables": [
+      "Main agent orchestration logic",
+      "End-to-end query processing pipeline",
+      "Session management for follow-up queries",
+      "Confirmation step before executing query (optional)",
+      "User feedback during processing ('Searching...')"
+    ],
+    "acceptance_criteria": [
+      "Complete flow works: greeting → query → parse → fetch → display",
+      "Agent shows 'Searching...' message while waiting for MCP response",
+      "Results display within 5 seconds for typical queries",
+      "Agent can handle follow-up refinement queries",
+      "Session state persists for context retention"
+    ],
+    "notes": "Test with real MCP server and Gmail data. Ensure smooth transitions between conversation states."
+  },
+  {
+    "id": "AGENT-07",
+    "title": "Implement Error Handling",
+    "description": "Add robust error handling for API failures, MCP server connection issues, and invalid user inputs.",
+    "status": "To Do",
+    "dependencies": ["AGENT-06"],
+    "deliverables": [
+      "Comprehensive error handling for all failure scenarios",
+      "User-friendly error messages (no technical jargon)",
+      "Graceful degradation for partial failures",
+      "Logging of errors for debugging",
+      "Recovery suggestions for common errors"
+    ],
+    "acceptance_criteria": [
+      "MCP server unavailable: Clear message with troubleshooting steps",
+      "Invalid query: Helpful suggestion with example queries",
+      "No results: Suggestion to broaden search criteria",
+      "API timeout: Inform user and suggest retry",
+      "Authentication error: Guide to check MCP server auth status",
+      "No errors expose technical details or stack traces to user"
+    ],
+    "notes": "Create error message templates for common scenarios. Log errors to file for debugging but show friendly messages to users."
+  },
+  {
+    "id": "AGENT-08",
+    "title": "Add Configuration Management",
+    "description": "Implement configuration system for server URL, timeouts, and other settings using environment variables and config files.",
+    "status": "To Do",
+    "dependencies": ["AGENT-01"],
+    "deliverables": [
+      "Environment variable loader using python-dotenv",
+      "config.py module for centralized settings",
+      "Default values for all configurations",
+      "Validation of configuration values"
+    ],
+    "acceptance_criteria": [
+      "Loads MCP_SERVER_URL from environment (default: http://localhost:8000)",
+      "Loads MCP_TIMEOUT from environment (default: 30 seconds)",
+      "Validates configuration values on startup",
+      "Provides helpful error if required config is missing"
+    ],
+    "notes": "Use .env file for local development. Document all configuration options in README.md."
+  },
+  {
+    "id": "AGENT-09",
+    "title": "Write Unit and Integration Tests",
+    "description": "Create comprehensive test suite covering query parsing, MCP communication, data display, and error scenarios.",
+    "status": "To Do",
+    "dependencies": ["AGENT-07"],
+    "deliverables": [
+      "Unit tests for query parser with various input patterns",
+      "Unit tests for date parsing logic",
+      "Integration tests with mock MCP server",
+      "Error scenario tests",
+      "Test fixtures and helpers"
+    ],
+    "acceptance_criteria": [
+      "Test coverage >70% for core modules",
+      "All query parsing patterns tested with edge cases",
+      "Mock MCP server for integration tests",
+      "Tests pass in CI/CD pipeline",
+      "Test documentation in README.md"
+    ],
+    "notes": "Use pytest for testing. Create mock responses for MCP server. Test both success and failure scenarios."
+  },
+  {
+    "id": "AGENT-10",
+    "title": "Create Documentation and Usage Guide",
+    "description": "Write comprehensive documentation including setup guide, usage examples, and troubleshooting tips.",
+    "status": "To Do",
+    "dependencies": ["AGENT-09"],
+    "deliverables": [
+      "README.md with installation and setup instructions",
+      "Usage guide with example queries",
+      "Troubleshooting section for common issues",
+      "Configuration reference",
+      "Architecture diagram"
+    ],
+    "acceptance_criteria": [
+      "Step-by-step setup instructions that a new user can follow",
+      "At least 10 example queries with expected results",
+      "Troubleshooting guide covering MCP connection, auth, and query issues",
+      "Clear explanation of how agent communicates with MCP server",
+      "Architecture diagram showing agent → MCP → Gmail flow"
+    ],
+    "notes": "Include screenshots or example output. Document all supported query patterns and date formats."
+  }
+]

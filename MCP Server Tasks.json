@@ -1,0 +1,296 @@
+[
+  {
+    "id": "MCP-01",
+    "title": "Set up Server Project Structure",
+    "description": "Initialize a FastAPI project. Configure the Python virtual environment and install all dependencies from requirements.txt.",
+    "status": "To Do",
+    "dependencies": [],
+    "deliverables": [
+      "Project directory structure (app/, Pri/, logs/, tests/)",
+      "Python virtual environment (venv)",
+      "requirements.txt with FastAPI, uvicorn, google-auth, google-api-python-client, pydantic",
+      "main.py as application entry point",
+      ".env.example template file",
+      ".gitignore file (exclude venv, .env, Pri/, logs/, __pycache__)"
+    ],
+    "acceptance_criteria": [
+      "Virtual environment activates successfully",
+      "All dependencies install without errors",
+      "FastAPI application starts without errors",
+      "Project structure follows recommended layout from PRD",
+      "Pri/ folder exists and is git-ignored for credentials"
+    ],
+    "notes": "Use FastAPI over Flask for better performance, automatic API documentation (Swagger), and async support. Ensure Pri/ folder is created for OAuth credentials storage."
+  },
+  {
+    "id": "MCP-02",
+    "title": "Implement Gmail OAuth2 Module",
+    "description": "Create a module to handle the entire Google OAuth2 flow: reading credentials, generating the consent URL, handling the callback, and storing/refreshing the token.",
+    "status": "To Do",
+    "dependencies": ["MCP-01"],
+    "deliverables": [
+      "app/auth.py module with OAuth2 handler class",
+      "Function to load oauth2.json from Pri/ folder",
+      "Function to initiate OAuth consent flow",
+      "Function to handle OAuth callback and exchange code for token",
+      "Function to save token.json securely",
+      "Function to refresh expired tokens automatically",
+      "GET /auth/start endpoint to initiate OAuth flow",
+      "GET /auth/callback endpoint to handle OAuth redirect",
+      "GET /auth/status endpoint to check authentication state"
+    ],
+    "acceptance_criteria": [
+      "OAuth flow initiates successfully when token.json missing",
+      "User can authorize via browser consent screen",
+      "Authorization code exchanges for access/refresh tokens",
+      "token.json saved with restricted file permissions (user-readable only)",
+      "Expired tokens automatically refresh using refresh token",
+      "/auth/status returns current authentication state without exposing tokens",
+      "All OAuth errors handled gracefully with user-friendly messages"
+    ],
+    "notes": "Use google-auth-oauthlib for OAuth flow. Required scope: 'https://www.googleapis.com/auth/gmail.readonly'. Store token.json in Pri/ folder. Implement automatic token refresh before expiration."
+  },
+  {
+    "id": "MCP-03",
+    "title": "Build the Gmail Service Wrapper",
+    "description": "Create a service layer that uses the authenticated client to build queries and fetch data from the Gmail API based on input criteria.",
+    "status": "To Do",
+    "dependencies": ["MCP-02"],
+    "deliverables": [
+      "app/gmail_service.py module with GmailService class",
+      "Function to build Gmail API service instance",
+      "Function to construct Gmail search queries from filter parameters",
+      "Function to fetch email list with pagination support",
+      "Function to fetch full email details for each message",
+      "Function to extract and normalize email fields (date, from, subject, snippet)",
+      "Helper functions for date format conversion"
+    ],
+    "acceptance_criteria": [
+      "Gmail API service instance created successfully with authenticated credentials",
+      "Query builder converts filter params to Gmail search syntax correctly",
+      "Fetches email list matching search criteria",
+      "Retrieves full message details for each email",
+      "Extracts Date, From, Subject, Snippet fields accurately",
+      "Handles Gmail API errors gracefully (rate limits, quota exceeded, invalid queries)",
+      "Supports max_results parameter (default 50, max 100)"
+    ],
+    "notes": "Use google-api-python-client. Gmail search syntax: 'from:user@example.com subject:keyword after:YYYY/MM/DD before:YYYY/MM/DD'. Extract headers from payload.headers array. Format dates as ISO 8601."
+  },
+  {
+    "id": "MCP-04",
+    "title": "Develop the '/fetch-emails' API Endpoint",
+    "description": "Implement the main API endpoint using FastAPI. It should validate the incoming request body, call the Gmail service wrapper, and format the response.",
+    "status": "To Do",
+    "dependencies": ["MCP-03"],
+    "deliverables": [
+      "POST /fetch-emails endpoint implementation",
+      "Pydantic models for request/response validation (app/models.py)",
+      "Request validation for sender, keywords, date_range, max_results",
+      "Integration with GmailService to fetch emails",
+      "Response formatting with email list and counts",
+      "Error response formatting for validation and API errors"
+    ],
+    "acceptance_criteria": [
+      "Endpoint accepts JSON request with sender, keywords, date_range, max_results",
+      "Pydantic validates request structure and data types",
+      "Invalid requests return 400 Bad Request with detailed error message",
+      "Successful requests return 200 OK with structured email data",
+      "Response includes total_count and returned_count fields",
+      "Unauthenticated requests return 401 Unauthorized with auth guidance",
+      "Gmail API errors return 500 Internal Server Error with user-friendly message"
+    ],
+    "notes": "Use Pydantic BaseModel for request/response schemas. Validate date formats (YYYY-MM-DD). Apply max_results limit (max 100). Never expose tokens or credentials in responses."
+  },
+  {
+    "id": "MCP-05",
+    "title": "Implement Secure Credential Loading",
+    "description": "Add logic to securely load the oauth2.json file from Pri/ folder. Use environment variables to avoid hardcoding paths.",
+    "status": "To Do",
+    "dependencies": ["MCP-01"],
+    "deliverables": [
+      "Environment variable configuration using python-dotenv",
+      ".env file with OAUTH2_CREDENTIALS_PATH and TOKEN_STORAGE_PATH",
+      "Credential loader function with validation",
+      "File existence and permission checks",
+      "Helpful error messages for missing or invalid credentials"
+    ],
+    "acceptance_criteria": [
+      "Loads OAUTH2_CREDENTIALS_PATH from environment (default: ./Pri/oauth2.json)",
+      "Loads TOKEN_STORAGE_PATH from environment (default: ./Pri/token.json)",
+      "Validates oauth2.json exists and is valid JSON",
+      "Provides clear error message if credentials missing",
+      "Never logs or exposes credential file contents",
+      "File permissions checked and warned if too permissive"
+    ],
+    "notes": "Use python-dotenv to load .env file. Validate JSON structure of oauth2.json. Ensure Pri/ folder in .gitignore. Document expected oauth2.json structure in README."
+  },
+  {
+    "id": "MCP-06",
+    "title": "Add Logging and Error Handling",
+    "description": "Implement comprehensive logging for server activity and robust error handling for API failures or bad requests from the agent.",
+    "status": "To Do",
+    "dependencies": ["MCP-04"],
+    "deliverables": [
+      "Structured logging configuration (app/logging_config.py)",
+      "Log levels: DEBUG, INFO, WARNING, ERROR",
+      "Request/response logging middleware",
+      "Error logging with sanitization (no sensitive data)",
+      "Log file rotation configuration",
+      "Global exception handler for unhandled errors"
+    ],
+    "acceptance_criteria": [
+      "All requests logged with timestamp, method, endpoint, status code",
+      "Errors logged with stack traces (sanitized)",
+      "Authentication events logged (success/failure)",
+      "Gmail API calls logged with response time",
+      "NEVER logs tokens, credentials, or email content",
+      "Log files rotate daily with 7-day retention",
+      "Unhandled exceptions return 500 with generic message (detailed error logged)"
+    ],
+    "notes": "Use Python logging module. Log to ./logs/mcp_server.log. Use JSON format for structured logs. Implement log rotation using TimedRotatingFileHandler. Create error response templates."
+  },
+  {
+    "id": "MCP-07",
+    "title": "Configure Server to Run Locally",
+    "description": "Create a run script and configuration for Uvicorn to easily start the server on localhost.",
+    "status": "To Do",
+    "dependencies": ["MCP-01"],
+    "deliverables": [
+      "Server startup configuration in main.py",
+      "Uvicorn run configuration (host, port, reload)",
+      "Startup event handlers for initialization checks",
+      "Shutdown event handlers for cleanup",
+      "run.sh (Linux/Mac) and run.bat (Windows) startup scripts",
+      "Health check endpoint (GET /health)"
+    ],
+    "acceptance_criteria": [
+      "Server binds to 127.0.0.1 only (not 0.0.0.0)",
+      "Server runs on port 8000 by default (configurable via env)",
+      "Auto-reload enabled in development mode",
+      "Startup checks verify credentials exist",
+      "/health endpoint returns 200 OK with status",
+      "Startup scripts work on both Windows and Linux/Mac",
+      "Graceful shutdown saves any pending state"
+    ],
+    "notes": "Use uvicorn.run() with host='127.0.0.1', port=8000. Add startup event to check oauth2.json exists. Add /health endpoint for monitoring. Document startup commands in README."
+  },
+  {
+    "id": "MCP-08",
+    "title": "Implement Additional Status Endpoints",
+    "description": "Add health and authentication status endpoints for monitoring and debugging.",
+    "status": "To Do",
+    "dependencies": ["MCP-02", "MCP-07"],
+    "deliverables": [
+      "GET /health endpoint with server status",
+      "GET /auth/status endpoint with authentication state",
+      "Version information in responses",
+      "Uptime tracking"
+    ],
+    "acceptance_criteria": [
+      "/health returns {'status': 'ok', 'version': '1.0.0', 'timestamp': '...'}",
+      "/auth/status returns authentication state without exposing tokens",
+      "/auth/status shows email address and token expiration time if authenticated",
+      "All status endpoints respond within 100ms",
+      "Status endpoints accessible even if Gmail API is down"
+    ],
+    "notes": "These endpoints help the agent verify MCP server availability and authentication status before making queries."
+  },
+  {
+    "id": "MCP-09",
+    "title": "Write Unit and Integration Tests",
+    "description": "Create comprehensive test suite covering OAuth flow, Gmail API integration, endpoints, and error scenarios.",
+    "status": "To Do",
+    "dependencies": ["MCP-06"],
+    "deliverables": [
+      "Unit tests for OAuth module (tests/test_auth.py)",
+      "Unit tests for Gmail service (tests/test_gmail_service.py)",
+      "API endpoint tests (tests/test_api.py)",
+      "Mock Gmail API responses for testing",
+      "Test fixtures for credentials and tokens",
+      "Integration tests with test Gmail account"
+    ],
+    "acceptance_criteria": [
+      "Test coverage >70% for core modules",
+      "OAuth flow tested with mock credentials",
+      "Gmail service tested with mock API responses",
+      "All endpoints tested (success and error cases)",
+      "Security tests verify credentials never exposed",
+      "Integration tests work with real Gmail API (test account)",
+      "Tests pass in CI/CD pipeline"
+    ],
+    "notes": "Use pytest and pytest-asyncio. Mock Gmail API using unittest.mock. Create fixture files for oauth2.json and token.json. Test all error scenarios."
+  },
+  {
+    "id": "MCP-10",
+    "title": "Implement Request Validation and Security",
+    "description": "Add comprehensive input validation, rate limiting, and security hardening.",
+    "status": "To Do",
+    "dependencies": ["MCP-04"],
+    "deliverables": [
+      "Pydantic models with strict validation",
+      "Input sanitization for search queries",
+      "Rate limiting middleware",
+      "CORS configuration (localhost only)",
+      "Request size limits",
+      "Security headers middleware"
+    ],
+    "acceptance_criteria": [
+      "All inputs validated before processing",
+      "Invalid JSON returns 400 with clear error message",
+      "Search queries sanitized to prevent injection",
+      "Rate limit: max 60 requests per minute per client",
+      "CORS restricted to localhost origins only",
+      "Request body limited to 1MB",
+      "Security headers added (X-Content-Type-Options, etc.)"
+    ],
+    "notes": "Use Pydantic for validation. Implement rate limiting using slowapi. Disable CORS or restrict to localhost. Add security headers using middleware."
+  },
+  {
+    "id": "MCP-11",
+    "title": "Create Comprehensive Documentation",
+    "description": "Write detailed documentation including API reference, setup guide, and troubleshooting.",
+    "status": "To Do",
+    "dependencies": ["MCP-09"],
+    "deliverables": [
+      "README.md with setup and usage instructions",
+      "API documentation (auto-generated by FastAPI + manual examples)",
+      "OAuth setup guide with screenshots",
+      "Troubleshooting guide for common issues",
+      "Architecture documentation",
+      "Environment variable reference"
+    ],
+    "acceptance_criteria": [
+      "Step-by-step OAuth credential setup instructions",
+      "Complete API endpoint documentation with request/response examples",
+      "Troubleshooting section covering auth, API, and connection issues",
+      "Architecture diagram showing MCP ↔ Gmail API flow",
+      "All environment variables documented with defaults",
+      "Development and production startup instructions",
+      "OpenAPI/Swagger UI accessible at /docs"
+    ],
+    "notes": "FastAPI auto-generates OpenAPI docs at /docs. Include example curl commands. Document how to obtain oauth2.json from Google Cloud Console. Add screenshots of OAuth consent screen."
+  },
+  {
+    "id": "MCP-12",
+    "title": "Performance Optimization and Caching",
+    "description": "Optimize performance with caching, connection pooling, and async operations.",
+    "status": "To Do",
+    "dependencies": ["MCP-04"],
+    "deliverables": [
+      "Response caching for repeated queries (optional)",
+      "Gmail API connection pooling",
+      "Async endpoint implementations",
+      "Query result pagination",
+      "Performance monitoring and metrics"
+    ],
+    "acceptance_criteria": [
+      "90% of requests complete within 2 seconds",
+      "Repeated identical queries served from cache (if implemented)",
+      "Async operations don't block server",
+      "Large result sets handled efficiently with pagination",
+      "Memory usage stays under 100MB during normal operation",
+      "Performance metrics logged for monitoring"
+    ],
+    "notes": "Consider implementing simple in-memory cache with TTL. Use async/await for I/O operations. Monitor response times and optimize slow operations."
+  }
+]
